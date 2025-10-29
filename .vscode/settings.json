@@ -1,0 +1,7 @@
+{
+    "Lua.diagnostics.globals": [
+        "color",
+        "mon",
+        "peripheral"
+    ]
+}
