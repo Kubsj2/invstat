@@ -1,3 +1,3 @@
-local sys = require("invstat.system")
+local sys = require("system")
 
-sys.discoverPeripherals()
+sys.init()
