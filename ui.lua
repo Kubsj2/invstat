@@ -24,6 +24,10 @@ function ui.write(mon, x, y, text, color, background)
 	mon.setTextColor(oldTextColor)
 end
 
+function ui.drawButton(mon, x, y, w, h, label)
+	ui.drawRect(mon, x, y, w, h, colors.green)
+	ui.write(mon, (x + x + w) / 2, (y + y + h) / 2, label, colors.purple, colors.green)
+end
 function ui.drawPercentRect(mon, y, h, padding, label, percent, amount)
 	local monW, monH = mon.getSize()
 	local x = 1 + padding

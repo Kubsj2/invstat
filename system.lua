@@ -1,8 +1,14 @@
 local sys = {}
 local ui = require("ui")
 local invManager = require("inventory")
+local httpM = require("httpManager")
 local peripherals = {}
 local monitors = {}
+
+local storageMonitor
+local statsMonitor
+local graphMonitor
+
 function DiscoverPeripherals()
 	local array = {}
 	local scan = peripheral.getNames()
@@ -43,6 +49,22 @@ function MapMonitors()
 	end
 end
 
+local function ResetMonitors()
+	for i, mon in ipairs(monitors) do
+		mon.clear()
+		mon.setBackgroundColor(colors.black)
+		mon.setTextColor(colors.white)
+		mon.setTextScale(1)
+	end
+end
+local function createDataTuple()
+	local time = textutils.formatTime(os.time("local"))
+	local temp = httpM.getTemperature()
+	local weather = httpM.getWeather()
+
+	return time, temp, weather
+end
+
 local function UpdatePeriphs()
 	local p = DiscoverPeripherals()
 	copyTable(p, peripherals)
@@ -52,13 +74,41 @@ end
 
 local function Loop()
 	while true do
-		monitors[1].setCursorPos(1, 1)
-		monitors[1].setBackgroundColor(colors.black)
-		monitors[1].setTextColor(colors.white)
+		storageMonitor.setCursorPos(1, 1)
+		storageMonitor.setBackgroundColor(colors.black)
+		storageMonitor.setTextColor(colors.white)
 		local inventories = invManager.get()
 		for i, v in ipairs(inventories) do
-			ui.drawPercentRect(monitors[1], (5 * (i - 1)) + 2, 2, 0, v.name, v.percentFull, v.items)
+			ui.drawPercentRect(storageMonitor, (5 * (i - 1)) + 2, 2, 0, v.name, v.percentFull, v.items)
 		end
+
+		local time, temp, weather = createDataTuple()
+		statsMonitor.setTextScale(1)
+		local w, h = statsMonitor.getSize()
+		ui.write(
+			statsMonitor,
+			(w / 2) - (string.len(tostring(time)) / 2),
+			2,
+			tostring(time),
+			colors.yellow,
+			colors.black
+		)
+		ui.write(
+			statsMonitor,
+			(w / 2) - (string.len(tostring(temp)) / 2),
+			3,
+			tostring(temp) .. "*C",
+			colors.yellow,
+			colors.black
+		)
+		ui.write(
+			statsMonitor,
+			(w / 2) - (string.len(tostring(weather)) / 2),
+			4,
+			tostring(weather),
+			colors.yellow,
+			colors.black
+		)
 		sleep(0.2)
 	end
 end
@@ -76,17 +126,19 @@ local function ListenEvents()
 end
 
 function sys.init()
+	httpM.refreshData()
+	print(httpM.getWeather())
 	local p = DiscoverPeripherals()
 	UpdatePeriphs()
 	invManager.init(p)
+	storageMonitor = monitors[1]
+	statsMonitor = monitors[2]
 	sleep(3)
-	monitors[1].clear()
-	monitors[1].setBackgroundColor(colors.black)
-	monitors[1].setTextColor(colors.white)
+	ResetMonitors()
 	while true do
 		parallel.waitForAny(Loop, ListenEvents)
 		UpdatePeriphs()
-		monitors[1].clear()
+		storageMonitor.clear()
 	end
 end
 
